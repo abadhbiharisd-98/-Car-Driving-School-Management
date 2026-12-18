@@ -18,7 +18,8 @@
             </div>
         </div>
         <div class="col-md-7">
-            <div class="card rounded-0 card-outline card-navy shadow" >
+            <div class="card rounded-0 card-outline card-navy shadow overflow-hidden" >
+                <img src="<?= validate_image('uploads/car-training.jpg') ?>" alt="Our Driving School Car" class="card-img-top" style="height: 240px; object-fit: cover;">
                 <div class="card-body rounded-0">
                     <h2 class="text-center">About</h2>
                     <center><hr class="bg-navy border-navy w-25 border-2"></center>

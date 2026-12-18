@@ -3,6 +3,20 @@
 <h1>Our Training Packages</h1>
 <hr class="border-navy bg-navy">
 <div class="container-fluid">
+    <div class="card shadow-sm rounded-0 mb-4 overflow-hidden border-0">
+        <div class="row no-gutters align-items-center">
+            <div class="col-md-5">
+                <img src="<?= validate_image('uploads/car-training.jpg') ?>" alt="Training Car Fleet" class="img-fluid w-100" style="height: 210px; object-fit: cover;">
+            </div>
+            <div class="col-md-7">
+                <div class="card-body">
+                    <h4 class="font-weight-bold text-navy mb-2"><i class="fas fa-steering-wheel mr-2"></i>Automatic &amp; Manual Car Courses</h4>
+                    <p class="text-muted mb-3">Choose a training package tailored to your skill level—from beginner track practice to confident highway driving.</p>
+                    <a href="./?page=enrollment" class="btn btn-sm btn-primary rounded-pill px-4"><i class="fas fa-calendar-check mr-1"></i> Book Your Training Slot</a>
+                </div>
+            </div>
+        </div>
+    </div>
     <div class="row justify-content-center">
         <div class="col-md-5">
             <div class="input-group mb-2">
@@ -17,9 +31,9 @@
     </div>
     <div class="list-group" id="package-list">
     <?php 
-        $package = ($conn && $conn instanceof mysqli) ? $conn->query("SELECT * FROM `package_list` where `status` = 1 order by `name` asc") : false;
-        $p_count = ($package && $package instanceof mysqli_result) ? $package->num_rows : 0;
-        if($package && $package instanceof mysqli_result):
+        $package = db_is_connected($conn) ? $conn->query("SELECT * FROM `package_list` where `status` = 1 order by `name` asc") : false;
+        $p_count = db_is_result($package) ? $package->num_rows : 0;
+        if(db_is_result($package)):
             while($row = $package->fetch_assoc()):
     ?>
     <div class="text-decoration-none list-group-item rounded-0 package-item">

@@ -1,8 +1,9 @@
 <?php 
 $meta = array();
-if($conn && $conn instanceof mysqli && $_settings->userdata('id')){
-    $user = $conn->query("SELECT * FROM users where id ='".$_settings->userdata('id')."'");
-    if($user && $user instanceof mysqli_result && $user->num_rows > 0){
+if(db_is_connected($conn) && $_settings->userdata('id')){
+    $uid_esc = $conn->real_escape_string($_settings->userdata('id'));
+    $user = $conn->query("SELECT * FROM users where id ='{$uid_esc}'");
+    if(db_is_result($user) && $user->num_rows > 0){
         foreach($user->fetch_array() as $k =>$v){
             $meta[$k] = $v;
         }

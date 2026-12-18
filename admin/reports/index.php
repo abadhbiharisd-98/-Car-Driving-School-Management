@@ -60,10 +60,10 @@ $to = date("Y-m-d");
 				<tbody>
 					<?php 
 						$i = 1;
-						$qry = ($conn && $conn instanceof mysqli) ? $conn->query("SELECT p.*,e.reg_no,CONCAT(e.lastname, ', ', e.firstname,' ',e.middlename) as fullname from `enrollee_list` e inner join payment_list p on p.enrollee_id = e.id order by unix_timestamp(e.`date_created`) asc") : false;
-						if($qry && $qry instanceof mysqli_result):
+						$qry = db_is_connected($conn) ? $conn->query("SELECT p.*,e.reg_no,e.firstname,e.middlename,e.lastname from `enrollee_list` e inner join payment_list p on p.enrollee_id = e.id order by e.`date_created` asc") : false;
+						if(db_is_result($qry)):
 						while($row = $qry->fetch_assoc()):
-						
+							$row['fullname'] = trim(($row['lastname'] ?? '') . ', ' . ($row['firstname'] ?? '') . ' ' . ($row['middlename'] ?? ''));
 					?>
 						<tr>
 							<td class="text-center"><?php echo $i++; ?></td>

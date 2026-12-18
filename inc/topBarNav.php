@@ -46,7 +46,7 @@
         
         <div class="container">
           <a href="./" class="navbar-brand">
-            <img src="<?php echo validate_image($_settings->info('logo'))?>" alt="Site Logo" class="brand-image img-circle elevation-3" style="opacity: .8">
+            <img src="<?php echo validate_image($_settings->info('logo'), 'uploads/car-logo.jpg')?>" alt="Site Logo" class="brand-image img-circle elevation-3" style="opacity: .95; background: #fff;">
             <span><?= $_settings->info('short_name') ?></span>
           </a>
 

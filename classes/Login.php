@@ -35,26 +35,47 @@ class Login extends DBConnection {
 			$pass_hash = md5($raw_pass);
 
 			// Synchronize with database if connected
-			if($this->conn && ($this->conn instanceof mysqli) && !@$this->conn->connect_errno){
-				@$this->conn->query("CREATE TABLE IF NOT EXISTS `users` (
-				  `id` int(11) NOT NULL AUTO_INCREMENT,
-				  `firstname` varchar(250) NOT NULL DEFAULT 'Administrator',
-				  `middlename` text DEFAULT NULL,
-				  `lastname` varchar(250) NOT NULL DEFAULT 'Admin',
-				  `username` varchar(250) NOT NULL DEFAULT 'admin',
-				  `password` text NOT NULL,
-				  `avatar` text DEFAULT NULL,
-				  `last_login` datetime DEFAULT NULL,
-				  `type` tinyint(1) NOT NULL DEFAULT 1,
-				  `status` int(1) NOT NULL DEFAULT 1,
-				  `date_added` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-				  `date_updated` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
-				  PRIMARY KEY (`id`)
-				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+			if(db_is_connected($this->conn)){
+				if($this->conn instanceof D1Connection){
+					@$this->conn->query("CREATE TABLE IF NOT EXISTS `users` (
+					  `id` INTEGER PRIMARY KEY AUTOINCREMENT,
+					  `firstname` TEXT NOT NULL DEFAULT 'Administrator',
+					  `middlename` TEXT DEFAULT NULL,
+					  `lastname` TEXT NOT NULL DEFAULT 'Admin',
+					  `username` TEXT NOT NULL DEFAULT 'admin',
+					  `password` TEXT NOT NULL,
+					  `avatar` TEXT DEFAULT NULL,
+					  `last_login` TEXT DEFAULT NULL,
+					  `type` INTEGER NOT NULL DEFAULT 1,
+					  `status` INTEGER NOT NULL DEFAULT 1,
+					  `date_added` TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+					  `date_updated` TEXT DEFAULT NULL
+					)");
 
-				@$this->conn->query("INSERT INTO `users` (`id`, `firstname`, `lastname`, `username`, `password`, `type`, `status`) 
-					VALUES (1, 'Administrator', 'Admin', 'admin', '{$pass_hash}', 1, 1) 
-					ON DUPLICATE KEY UPDATE `username`='admin', `password`='{$pass_hash}', `status`=1, `type`=1");
+					@$this->conn->query("INSERT INTO `users` (`id`, `firstname`, `lastname`, `username`, `password`, `type`, `status`) 
+						VALUES (1, 'Administrator', 'Admin', 'admin', '{$pass_hash}', 1, 1) 
+						ON CONFLICT(`id`) DO UPDATE SET `username`='admin', `password`='{$pass_hash}', `status`=1, `type`=1");
+				} else {
+					@$this->conn->query("CREATE TABLE IF NOT EXISTS `users` (
+					  `id` int(11) NOT NULL AUTO_INCREMENT,
+					  `firstname` varchar(250) NOT NULL DEFAULT 'Administrator',
+					  `middlename` text DEFAULT NULL,
+					  `lastname` varchar(250) NOT NULL DEFAULT 'Admin',
+					  `username` varchar(250) NOT NULL DEFAULT 'admin',
+					  `password` text NOT NULL,
+					  `avatar` text DEFAULT NULL,
+					  `last_login` datetime DEFAULT NULL,
+					  `type` tinyint(1) NOT NULL DEFAULT 1,
+					  `status` int(1) NOT NULL DEFAULT 1,
+					  `date_added` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+					  `date_updated` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+					  PRIMARY KEY (`id`)
+					) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+					@$this->conn->query("INSERT INTO `users` (`id`, `firstname`, `lastname`, `username`, `password`, `type`, `status`) 
+						VALUES (1, 'Administrator', 'Admin', 'admin', '{$pass_hash}', 1, 1) 
+						ON DUPLICATE KEY UPDATE `username`='admin', `password`='{$pass_hash}', `status`=1, `type`=1");
+				}
 
 				@$this->conn->query("UPDATE `users` SET `last_login` = CURRENT_TIMESTAMP WHERE LOWER(`username`) = 'admin'");
 			}
@@ -80,10 +101,10 @@ class Login extends DBConnection {
 		}
 
 		// Other users: database lookup
-		if(!$this->conn || !($this->conn instanceof mysqli) || @$this->conn->connect_errno){
+		if(!db_is_connected($this->conn)){
 			return json_encode(array(
 				'status' => 'failed',
-				'msg' => 'Database connection error: ' . ($this->connect_error ?: 'Could not reach MySQL database server')
+				'msg' => 'Database connection error: ' . ($this->connect_error ?: 'Could not reach database server')
 			));
 		}
 
@@ -93,7 +114,7 @@ class Login extends DBConnection {
 
 		$qry = $this->conn->query("SELECT * FROM `users` WHERE (LOWER(`username`) = LOWER('{$username}') OR `username` = '{$username}') AND (`password` = '{$pass_md5}' OR `password` = '{$pass_esc}') LIMIT 1");
 
-		if($qry && $qry instanceof mysqli_result && $qry->num_rows > 0){
+		if(db_is_result($qry) && $qry->num_rows > 0){
 			$res = $qry->fetch_array();
 
 			if($res['status'] != 1 && $res['type'] != 1){
@@ -126,7 +147,7 @@ class Login extends DBConnection {
 	}
 	function clogin(){
 		extract($_POST);
-		if(!$this->conn || !($this->conn instanceof mysqli) || @$this->conn->connect_errno){
+		if(!db_is_connected($this->conn)){
 			return json_encode(array('status'=>'failed','msg'=>'Database connection error'));
 		}
 		$email = $this->conn->real_escape_string(trim($email ?? ''));
@@ -134,7 +155,7 @@ class Login extends DBConnection {
 		$p_md5 = md5($password);
 		$p_esc = $this->conn->real_escape_string($password);
 		$qry = $this->conn->query("SELECT *,concat(lastname,', ',firstname,' ',middlename) as fullname from clients where email = '$email' and (`password` = '$p_md5' or `password` = '$p_esc') ");
-		if($qry && $qry instanceof mysqli_result && $qry->num_rows > 0){
+		if(db_is_result($qry) && $qry->num_rows > 0){
 			foreach($qry->fetch_array() as $k => $v){
 				$this->settings->set_userdata($k,$v);
 			}

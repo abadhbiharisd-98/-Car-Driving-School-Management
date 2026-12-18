@@ -11,13 +11,13 @@ class SystemSettings extends DBConnection{
 		return($this->conn);
 	}
 	function load_system_info(){
-		if(!$this->conn || !($this->conn instanceof mysqli) || @$this->conn->connect_errno){
+		if(!db_is_connected($this->conn)){
 			return false;
 		}
 		try {
 			$sql = "SELECT * FROM system_info";
 			$qry = @$this->conn->query($sql);
-			if($qry && $qry instanceof mysqli_result){
+			if(db_is_result($qry)){
 				while($row = $qry->fetch_assoc()){
 					$_SESSION['system_info'][$row['meta_field']] = $row['meta_value'];
 				}
@@ -28,13 +28,13 @@ class SystemSettings extends DBConnection{
 		}
 	}
 	function update_system_info(){
-		if(!$this->conn || !($this->conn instanceof mysqli) || @$this->conn->connect_errno){
+		if(!db_is_connected($this->conn)){
 			return false;
 		}
 		try {
 			$sql = "SELECT * FROM system_info";
 			$qry = @$this->conn->query($sql);
-			if($qry && $qry instanceof mysqli_result){
+			if(db_is_result($qry)){
 				while($row = $qry->fetch_assoc()){
 					if(isset($_SESSION['system_info'][$row['meta_field']])) unset($_SESSION['system_info'][$row['meta_field']]);
 					$_SESSION['system_info'][$row['meta_field']] = $row['meta_value'];
@@ -46,17 +46,20 @@ class SystemSettings extends DBConnection{
 		return true;
 	}
 	function update_settings_info(){
-		if(!$this->conn || !($this->conn instanceof mysqli) || @$this->conn->connect_errno){
+		if(!db_is_connected($this->conn)){
 			return false;
 		}
 		$data = "";
 		foreach ($_POST as $key => $value) {
-			if(!in_array($key,array("content")))
-			if(isset($_SESSION['system_info'][$key])){
+			if(!in_array($key,array("content"))){
 				$value = str_replace("'", "&apos;", $value);
-				$qry = $this->conn->query("UPDATE system_info set meta_value = '{$value}' where meta_field = '{$key}' ");
-			}else{
-				$qry = $this->conn->query("INSERT into system_info set meta_value = '{$value}', meta_field = '{$key}' ");
+				$val_esc = $this->conn->real_escape_string($value);
+				$key_esc = $this->conn->real_escape_string($key);
+				if(isset($_SESSION['system_info'][$key])){
+					$qry = $this->conn->query("UPDATE system_info SET meta_value = '{$val_esc}' WHERE meta_field = '{$key_esc}'");
+				}else{
+					$qry = $this->conn->query("INSERT INTO system_info (meta_field, meta_value) VALUES ('{$key_esc}', '{$val_esc}')");
+				}
 			}
 		}
 		if(isset($_POST['content']))
@@ -94,11 +97,12 @@ class SystemSettings extends DBConnection{
 				}
 			}
 			if(isset($uploaded_img) && $uploaded_img == true){
+				$fname_esc = $this->conn->real_escape_string($fname);
 				if(isset($_SESSION['system_info']['logo'])){
-					$qry = $this->conn->query("UPDATE system_info set meta_value = '{$fname}' where meta_field = 'logo' ");
+					$qry = $this->conn->query("UPDATE system_info SET meta_value = '{$fname_esc}' WHERE meta_field = 'logo'");
 					if(is_file(base_app.$_SESSION['system_info']['logo'])) unlink(base_app.$_SESSION['system_info']['logo']);
 				}else{
-					$qry = $this->conn->query("INSERT into system_info set meta_value = '{$fname}',meta_field = 'logo' ");
+					$qry = $this->conn->query("INSERT INTO system_info (meta_field, meta_value) VALUES ('logo', '{$fname_esc}')");
 				}
 				unset($uploaded_img);
 			}
@@ -130,11 +134,12 @@ class SystemSettings extends DBConnection{
 				}
 			}
 			if(isset($uploaded_img) && $uploaded_img == true){
+				$fname_esc = $this->conn->real_escape_string($fname);
 				if(isset($_SESSION['system_info']['cover'])){
-					$qry = $this->conn->query("UPDATE system_info set meta_value = '{$fname}' where meta_field = 'cover' ");
+					$qry = $this->conn->query("UPDATE system_info SET meta_value = '{$fname_esc}' WHERE meta_field = 'cover'");
 					if(is_file(base_app.$_SESSION['system_info']['cover'])) unlink(base_app.$_SESSION['system_info']['cover']);
 				}else{
-					$qry = $this->conn->query("INSERT into system_info set meta_value = '{$fname}',meta_field = 'cover' ");
+					$qry = $this->conn->query("INSERT INTO system_info (meta_field, meta_value) VALUES ('cover', '{$fname_esc}')");
 				}
 				unset($uploaded_img);
 			}
@@ -196,9 +201,13 @@ class SystemSettings extends DBConnection{
 				return $_SESSION['system_info'][$field];
 			$defaults = array(
 				'name' => 'Car Driving School Management System - PHP',
-				'short_name' => 'CDSMS',
-				'logo' => 'uploads/logo-1638498556.png',
-				'cover' => 'uploads/cover-1638495217.png'
+				'short_name' => 'CDSMS - PHP',
+				'logo' => 'uploads/car-logo.jpg',
+				'cover' => 'uploads/car-cover.jpg',
+				'user_avatar' => 'uploads/avatar-1.png',
+				'email' => 'info@cdsms.com',
+				'contact' => '09854698789 / 78945632',
+				'address' => 'Under the Tree, Here Street, There City, Anywhere 1014'
 			);
 			return isset($defaults[$field]) ? $defaults[$field] : false;
 		}else{

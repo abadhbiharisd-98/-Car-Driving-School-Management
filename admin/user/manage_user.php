@@ -1,9 +1,10 @@
 
 <?php 
 $meta = array();
-if(isset($_GET['id']) && $_GET['id'] > 0 && $conn && $conn instanceof mysqli){
-    $user = $conn->query("SELECT * FROM users where id ='{$_GET['id']}'");
-    if($user && $user instanceof mysqli_result && $user->num_rows > 0){
+if(isset($_GET['id']) && $_GET['id'] > 0 && db_is_connected($conn)){
+    $id_esc = $conn->real_escape_string($_GET['id']);
+    $user = $conn->query("SELECT * FROM users where id ='{$id_esc}'");
+    if(db_is_result($user) && $user->num_rows > 0){
         foreach($user->fetch_array() as $k =>$v){
             $meta[$k] = $v;
         }

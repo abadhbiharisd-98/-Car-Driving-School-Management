@@ -39,8 +39,8 @@
 				<tbody>
 					<?php 
 						$i = 1;
-						$qry = ($conn && $conn instanceof mysqli) ? $conn->query("SELECT * from `package_list`order by `name` asc ") : false;
-						if($qry && $qry instanceof mysqli_result):
+						$qry = db_is_connected($conn) ? $conn->query("SELECT * from `package_list` order by `name` asc ") : false;
+						if(db_is_result($qry)):
 						while($row = $qry->fetch_assoc()):
 						
 					?>

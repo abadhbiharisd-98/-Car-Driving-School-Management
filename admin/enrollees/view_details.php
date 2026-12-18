@@ -1,12 +1,14 @@
 <?php
-if(isset($_GET['id']) && $conn && $conn instanceof mysqli){
-    $qry = $conn->query("SELECT e.*,CONCAT(lastname, ', ', firstname,' ',middlename) as fullname,p.name,p.description,p.training_duration from `enrollee_list` e inner join package_list p on e.package_id = p.id where e.id = '{$_GET['id']}'");
-    if($qry && $qry instanceof mysqli_result && $qry->num_rows > 0){
+if(isset($_GET['id']) && db_is_connected($conn)){
+    $id_esc = $conn->real_escape_string($_GET['id']);
+    $qry = $conn->query("SELECT e.*,p.name,p.description,p.training_duration from `enrollee_list` e inner join package_list p on e.package_id = p.id where e.id = '{$id_esc}'");
+    if(db_is_result($qry) && $qry->num_rows > 0){
         $res = $qry->fetch_array();
         foreach($res as $k => $v){
             if(!is_numeric($k))
             $$k = $v;
         }
+        $fullname = trim(($lastname ?? '') . ', ' . ($firstname ?? '') . ' ' . ($middlename ?? ''));
     }
 }
 $balance = isset($cost) ? $cost: 0;
@@ -97,8 +99,8 @@ $balance = isset($cost) ? $cost: 0;
                         </thead>
                         <tbody>
                             <?php 
-                            $payments = ($conn && $conn instanceof mysqli && isset($id)) ? $conn->query("SELECT * FROM `payment_list` where enrollee_id ='{$id}' order by unix_timestamp(date_created) asc ") : false;
-                            if($payments && $payments instanceof mysqli_result):
+                            $payments = (db_is_connected($conn) && isset($id)) ? $conn->query("SELECT * FROM `payment_list` where enrollee_id ='{$id}' order by date_created asc ") : false;
+                            if(db_is_result($payments)):
                             while($row=$payments->fetch_assoc()):
                                 $balance -= $row['amount'];
                             ?>

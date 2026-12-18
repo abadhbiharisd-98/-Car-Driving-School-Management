@@ -13,10 +13,19 @@
     position:absolute;
     height:calc(100%);
     width:calc(100%);
-    background-image:url(<?= validate_image($_settings->info("cover")) ?>);
+    background-image:linear-gradient(rgba(0, 15, 40, 0.45), rgba(0, 15, 40, 0.5)), url(<?= validate_image($_settings->info("cover"), 'uploads/car-cover.jpg') ?>);
     background-size:cover;
     background-repeat:no-repeat;
-    background-position: center bottom;
+    background-position: center center;
+  }
+  .sub-car-banner{
+    height: 220px;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    background-image: linear-gradient(rgba(0, 20, 48, 0.55), rgba(0, 20, 48, 0.65)), url(<?= validate_image($_settings->info("cover"), 'uploads/car-cover.jpg') ?>);
+    background-size: cover;
+    background-position: center center;
   }
   #header>div{
     position:absolute;
@@ -56,6 +65,13 @@
               <div class="d-flex justify-content-center h-100 w-100 align-items-center flex-column px-3">
                   <h1 class="w-100 text-center site-title"><?php echo $_settings->info('name') ?></h1>
                   <a href="./?page=enrollment" class="btn btn-lg btn-light rounded-pill w-25" id="enrollment"><b>Enroll Now</b></a>
+              </div>
+          </div>
+        <?php else: ?>
+          <div class="sub-car-banner shadow-sm mb-4 d-flex align-items-center justify-content-center text-white">
+              <div class="text-center px-3">
+                  <h2 class="font-weight-bold mb-1" style="text-shadow: 2px 2px 8px rgba(0,0,0,0.8);"><?php echo $_settings->info('name') ?></h2>
+                  <p class="mb-0 text-light" style="text-shadow: 1px 1px 4px rgba(0,0,0,0.8);">Professional Behind-the-Wheel Car Training &amp; Road Safety Academy</p>
               </div>
           </div>
         <?php endif; ?>

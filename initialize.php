@@ -37,7 +37,18 @@ if(!defined('base_url')){
     }
 }
 
-// Database configuration supporting Aiven Cloud MySQL and standard MySQL
+// Cloudflare D1 Configuration (Primary Cloud Database if configured)
+$cf_api_token      = trim((string)(getenv('CF_API_TOKEN') ?: ''));
+$cf_account_id     = trim((string)(getenv('CF_ACCOUNT_ID') ?: ''));
+$cf_d1_database_id = trim((string)(getenv('CF_D1_DATABASE_ID') ?: (getenv('CF_DATABASE_ID') ?: '')));
+$use_cf_d1         = (!empty($cf_api_token) && !empty($cf_account_id) && !empty($cf_d1_database_id));
+
+if(!defined('CF_API_TOKEN'))      define('CF_API_TOKEN', $cf_api_token);
+if(!defined('CF_ACCOUNT_ID'))     define('CF_ACCOUNT_ID', $cf_account_id);
+if(!defined('CF_D1_DATABASE_ID')) define('CF_D1_DATABASE_ID', $cf_d1_database_id);
+if(!defined('USE_CF_D1'))         define('USE_CF_D1', $use_cf_d1);
+
+// Legacy MySQL Configuration (Fallback if Cloudflare D1 env vars are not set)
 $db_server   = getenv('DB_SERVER') ?: (getenv('DB_HOST') ?: 'localhost');
 $db_port     = getenv('DB_PORT') ? (int)getenv('DB_PORT') : 3306;
 $db_username = getenv('DB_USERNAME') ?: (getenv('DB_USER') ?: 'root');

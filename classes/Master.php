@@ -14,7 +14,7 @@ Class Master extends DBConnection {
 		parent::__destruct();
 	}
 	function capture_err(){
-		if(!$this->conn || !($this->conn instanceof mysqli) || !$this->conn->error)
+		if(!db_is_connected($this->conn) || empty($this->conn->error))
 			return false;
 		else{
 			$resp['status'] = 'failed';
@@ -24,26 +24,32 @@ Class Master extends DBConnection {
 		}
 	}
 	function save_package(){
-		if(!$this->conn || !($this->conn instanceof mysqli) || @$this->conn->connect_errno){
+		if(!db_is_connected($this->conn)){
 			return json_encode(array('status'=>'failed','msg'=>'Database connection error'));
 		}
 		extract($_POST);
-		$data = "";
+		$cols = array();
+		$vals = array();
+		$sets = array();
 		foreach($_POST as $k =>$v){
 			if(!in_array($k,array('id'))){
-				if(!is_numeric($v))
-					$v = $this->conn->real_escape_string($v);
-				if(!empty($data)) $data .=",";
-				$data .= " `{$k}`='{$v}' ";
+				$k_clean = preg_replace('/[^a-zA-Z0-9_]/', '', $k);
+				$val_sql = is_numeric($v) ? "'{$v}'" : "'" . $this->conn->real_escape_string($v) . "'";
+				$cols[] = "`{$k_clean}`";
+				$vals[] = $val_sql;
+				$sets[] = "`{$k_clean}`={$val_sql}";
 			}
 		}
 		if(empty($id)){
-			$sql = "INSERT INTO `package_list` set {$data} ";
+			$sql = "INSERT INTO `package_list` (" . implode(', ', $cols) . ") VALUES (" . implode(', ', $vals) . ")";
 		}else{
-			$sql = "UPDATE `package_list` set {$data} where id = '{$id}' ";
+			$id_esc = $this->conn->real_escape_string($id);
+			$sql = "UPDATE `package_list` SET " . implode(', ', $sets) . " WHERE id = '{$id_esc}'";
 		}
-		$chk_q = $this->conn->query("SELECT * FROM `package_list` where `name`='{$name}' ".(!empty($id) && $id > 0 ? " and id != '{$id}'" : ""));
-		$check = ($chk_q && $chk_q instanceof mysqli_result) ? $chk_q->num_rows : 0;
+		$name_esc = $this->conn->real_escape_string($name ?? '');
+		$id_cond = (!empty($id) && $id > 0) ? " and id != '" . $this->conn->real_escape_string($id) . "'" : "";
+		$chk_q = $this->conn->query("SELECT * FROM `package_list` where `name`='{$name_esc}' {$id_cond}");
+		$check = db_is_result($chk_q) ? $chk_q->num_rows : 0;
 		if($check > 0){
 			$resp['status'] = 'failed';
 			$resp['msg'] = "Package Name Already Exists.";
@@ -67,11 +73,12 @@ Class Master extends DBConnection {
 		return json_encode($resp);
 	}
 	function delete_package(){
-		if(!$this->conn || !($this->conn instanceof mysqli) || @$this->conn->connect_errno){
+		if(!db_is_connected($this->conn)){
 			return json_encode(array('status'=>'failed','msg'=>'Database connection error'));
 		}
 		extract($_POST);
-		$del = $this->conn->query("DELETE FROM `package_list` where id = '{$id}'");
+		$id_esc = $this->conn->real_escape_string($id ?? '');
+		$del = $this->conn->query("DELETE FROM `package_list` where id = '{$id_esc}'");
 		if($del){
 			$resp['status'] = 'success';
 			$this->settings->set_flashdata('success',"Package has been deleted successfully.");
@@ -82,7 +89,7 @@ Class Master extends DBConnection {
 		return json_encode($resp);
 	}
 	function save_enrollment(){
-		if(!$this->conn || !($this->conn instanceof mysqli) || @$this->conn->connect_errno){
+		if(!db_is_connected($this->conn)){
 			return json_encode(array('status'=>'failed','msg'=>'Database connection error'));
 		}
 		if(empty($_POST['id'])){
@@ -90,7 +97,7 @@ Class Master extends DBConnection {
 			$code = sprintf("%'.04d",1);
 			while(true){
 				$chk_q = $this->conn->query("SELECT * FROM `enrollee_list` where reg_no = '{$pref}{$code}'");
-				$check = ($chk_q && $chk_q instanceof mysqli_result) ? $chk_q->num_rows : 0;
+				$check = db_is_result($chk_q) ? $chk_q->num_rows : 0;
 				if($check > 0){
 					$code = sprintf("%'.04d",abs($code)+1);
 				}else{
@@ -100,19 +107,23 @@ Class Master extends DBConnection {
 			$_POST['reg_no'] = $pref.$code;
 		}
 		extract($_POST);
-		$data = "";
+		$cols = array();
+		$vals = array();
+		$sets = array();
 		foreach($_POST as $k =>$v){
 			if(!in_array($k,array('id')) && !is_array($_POST[$k])){
-				if(!is_numeric($v))
-					$v = $this->conn->real_escape_string($v);
-				if(!empty($data)) $data .=",";
-				$data .= " `{$k}`='{$v}' ";
+				$k_clean = preg_replace('/[^a-zA-Z0-9_]/', '', $k);
+				$val_sql = is_numeric($v) ? "'{$v}'" : "'" . $this->conn->real_escape_string($v) . "'";
+				$cols[] = "`{$k_clean}`";
+				$vals[] = $val_sql;
+				$sets[] = "`{$k_clean}`={$val_sql}";
 			}
 		}
 		if(empty($id)){
-			$sql = "INSERT INTO `enrollee_list` set {$data} ";
+			$sql = "INSERT INTO `enrollee_list` (" . implode(', ', $cols) . ") VALUES (" . implode(', ', $vals) . ")";
 		}else{
-			$sql = "UPDATE `enrollee_list` set {$data} where id = '{$id}' ";
+			$id_esc = $this->conn->real_escape_string($id);
+			$sql = "UPDATE `enrollee_list` SET " . implode(', ', $sets) . " WHERE id = '{$id_esc}'";
 		}
 		$save = $this->conn->query($sql);
 		if($save){
@@ -135,11 +146,12 @@ Class Master extends DBConnection {
 		return json_encode($resp);
 	}
 	function delete_enrollment(){
-		if(!$this->conn || !($this->conn instanceof mysqli) || @$this->conn->connect_errno){
+		if(!db_is_connected($this->conn)){
 			return json_encode(array('status'=>'failed','msg'=>'Database connection error'));
 		}
 		extract($_POST);
-		$del = $this->conn->query("DELETE FROM `enrollee_list` where id = '{$id}'");
+		$id_esc = $this->conn->real_escape_string($id ?? '');
+		$del = $this->conn->query("DELETE FROM `enrollee_list` where id = '{$id_esc}'");
 		if($del){
 			$resp['status'] = 'success';
 			$this->settings->set_flashdata('success',"Enrollee Records has deleted successfully.");
@@ -150,11 +162,13 @@ Class Master extends DBConnection {
 		return json_encode($resp);
 	}
 	function update_status(){
-		if(!$this->conn || !($this->conn instanceof mysqli) || @$this->conn->connect_errno){
+		if(!db_is_connected($this->conn)){
 			return json_encode(array('status'=>'failed','msg'=>'Database connection error'));
 		}
 		extract($_POST);
-		$update = $this->conn->query("UPDATE `enrollee_list` set `status` = '$status' where id = '{$id}'");
+		$status_esc = $this->conn->real_escape_string($status ?? '');
+		$id_esc = $this->conn->real_escape_string($id ?? '');
+		$update = $this->conn->query("UPDATE `enrollee_list` set `status` = '{$status_esc}' where id = '{$id_esc}'");
 		if($update){
 			$resp['status'] = 'success';
 			$this->settings->set_flashdata('success',"Enrollment Details has successfully updated.");
@@ -165,20 +179,21 @@ Class Master extends DBConnection {
 		return json_encode($resp);
 	}
 	function save_payment(){
-		if(!$this->conn || !($this->conn instanceof mysqli) || @$this->conn->connect_errno){
+		if(!db_is_connected($this->conn)){
 			return json_encode(array('status'=>'failed','msg'=>'Database connection error'));
 		}
 		extract($_POST);
-		$data = "";
+		$cols = array();
+		$vals = array();
 		foreach($_POST as $k =>$v){
 			if(!in_array($k,array('id'))){
-				if(!is_numeric($v))
-					$v = $this->conn->real_escape_string($v);
-				if(!empty($data)) $data .=",";
-				$data .= " `{$k}`='{$v}' ";
+				$k_clean = preg_replace('/[^a-zA-Z0-9_]/', '', $k);
+				$val_sql = is_numeric($v) ? "'{$v}'" : "'" . $this->conn->real_escape_string($v) . "'";
+				$cols[] = "`{$k_clean}`";
+				$vals[] = $val_sql;
 			}
 		}
-		$sql = "INSERT INTO `payment_list` set {$data} ";
+		$sql = "INSERT INTO `payment_list` (" . implode(', ', $cols) . ") VALUES (" . implode(', ', $vals) . ")";
 		$save = $this->conn->query($sql);
 		if($save){
 			$rid = !empty($id) ? $id : $this->conn->insert_id;
@@ -194,11 +209,12 @@ Class Master extends DBConnection {
 		return json_encode($resp);
 	}
 	function delete_payment(){
-		if(!$this->conn || !($this->conn instanceof mysqli) || @$this->conn->connect_errno){
+		if(!db_is_connected($this->conn)){
 			return json_encode(array('status'=>'failed','msg'=>'Database connection error'));
 		}
 		extract($_POST);
-		$del = $this->conn->query("DELETE FROM `payment_list` where id = '{$id}'");
+		$id_esc = $this->conn->real_escape_string($id ?? '');
+		$del = $this->conn->query("DELETE FROM `payment_list` where id = '{$id_esc}'");
 		if($del){
 			$resp['status'] = 'success';
 			$this->settings->set_flashdata('success',"Payment has deleted successfully.");

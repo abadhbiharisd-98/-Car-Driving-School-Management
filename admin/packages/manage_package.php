@@ -1,8 +1,9 @@
 <?php
 require_once('../../config.php');
-if(isset($_GET['id']) && $conn && $conn instanceof mysqli){
-    $qry = $conn->query("SELECT * FROM `package_list` where id = '{$_GET['id']}'");
-    if($qry && $qry instanceof mysqli_result && $qry->num_rows > 0){
+if(isset($_GET['id']) && db_is_connected($conn)){
+    $id_esc = $conn->real_escape_string($_GET['id']);
+    $qry = $conn->query("SELECT * FROM `package_list` where id = '{$id_esc}'");
+    if(db_is_result($qry) && $qry->num_rows > 0){
         $res = $qry->fetch_array();
         foreach($res as $k => $v){
             if(!is_numeric($k))

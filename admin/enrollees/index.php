@@ -38,10 +38,11 @@
 				<tbody>
 					<?php 
 						$i = 1;
-						$qry = ($conn && $conn instanceof mysqli) ? $conn->query("SELECT e.*,CONCAT(lastname, ', ', firstname,' ',middlename) as fullname,p.name from `enrollee_list` e inner join package_list p on e.package_id = p.id order by e.`status` asc,unix_timestamp(e.`date_created`)") : false;
-						if($qry && $qry instanceof mysqli_result):
+						$qry = db_is_connected($conn) ? $conn->query("SELECT e.*, p.name from `enrollee_list` e inner join package_list p on e.package_id = p.id order by e.`status` asc, e.`date_created` asc") : false;
+						if(db_is_result($qry)):
 						while($row = $qry->fetch_assoc()):
-						
+							$fullname = trim(($row['lastname'] ?? '') . ', ' . ($row['firstname'] ?? '') . ' ' . ($row['middlename'] ?? ''));
+							$row['fullname'] = $fullname;
 					?>
 						<tr>
 							<td class="text-center"><?php echo $i++; ?></td>

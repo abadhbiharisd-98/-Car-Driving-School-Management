@@ -93,9 +93,9 @@ CREATE TABLE IF NOT EXISTS `system_info` (
 INSERT INTO `system_info` (`id`, `meta_field`, `meta_value`) VALUES
 (1, 'name', 'Car Driving School Management System - PHP'),
 (6, 'short_name', 'CDSMS - PHP'),
-(11, 'logo', 'uploads/logo-1638498556.png'),
-(13, 'user_avatar', 'uploads/user_avatar.jpg'),
-(14, 'cover', 'uploads/cover-1638495217.png'),
+(11, 'logo', 'uploads/car-logo.jpg'),
+(13, 'user_avatar', 'uploads/avatar-1.png'),
+(14, 'cover', 'uploads/car-cover.jpg'),
 (15, 'content', 'Array'),
 (16, 'email', 'info@mensalon.com'),
 (17, 'contact', '09854698789 / 78945632'),

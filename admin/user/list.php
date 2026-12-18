@@ -46,9 +46,10 @@
 				<tbody>
 					<?php 
 						$i = 1;
-						$qry = ($conn && $conn instanceof mysqli) ? $conn->query("SELECT *,concat(firstname,' ',lastname) as name from `users` where id != '1' order by concat(firstname,' ',lastname) asc ") : false;
-						if($qry && $qry instanceof mysqli_result):
+						$qry = db_is_connected($conn) ? $conn->query("SELECT * from `users` where id != '1' order by firstname asc, lastname asc ") : false;
+						if(db_is_result($qry)):
 						while($row = $qry->fetch_assoc()):
+							$row['name'] = trim(($row['firstname'] ?? '') . ' ' . ($row['lastname'] ?? ''));
 					?>
 						<tr>
 							<td class="text-center"><?php echo $i++; ?></td>

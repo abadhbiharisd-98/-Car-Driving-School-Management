@@ -7,7 +7,16 @@
     }
 </style>
 <div class="py-3">
-    <div class="card card-outline card-navy rounded-0">
+    <div class="card card-outline card-navy rounded-0 overflow-hidden shadow">
+        <div class="position-relative" style="height: 150px; background: linear-gradient(rgba(0, 31, 63, 0.6), rgba(0, 31, 63, 0.7)), url('<?= validate_image('uploads/car-training.jpg') ?>') center/cover no-repeat;">
+            <div class="d-flex h-100 align-items-center justify-content-between px-4 text-white">
+                <div>
+                    <h4 class="font-weight-bold mb-1"><i class="fas fa-car mr-2"></i>Student Driving Enrollment</h4>
+                    <small class="text-light">Select your preferred Automatic or Manual Car Training schedule</small>
+                </div>
+                <img src="<?= validate_image($_settings->info('logo'), 'uploads/car-logo.jpg') ?>" alt="Logo" style="height: 70px; width: 70px; border-radius: 50%; background: #fff; padding: 4px; object-fit: contain;">
+            </div>
+        </div>
         <div class="card-header rounded-0">
             <h5 class="card-title">Enrollment Form</h5>
             <div class="card-tools">
@@ -91,8 +100,8 @@
                                         <option value="" selected disabled></option>
                                         <?php 
                                             $package_arr = [];
-                                            $packages = ($conn && $conn instanceof mysqli) ? $conn->query("SELECT * FROM `package_list` where `status` = 1 order by `name` asc") : false;
-                                            if($packages && $packages instanceof mysqli_result):
+                                            $packages = db_is_connected($conn) ? $conn->query("SELECT * FROM `package_list` where `status` = 1 order by `name` asc") : false;
+                                            if(db_is_result($packages)):
                                                 while($row = $packages->fetch_assoc()):
                                                     $package_arr[$row['id']] = $row;
                                         ?>

@@ -1,7 +1,7 @@
 # Online Car Driving School Management System (CDSMS) 🚗
-### Production-Ready Render Cloud & Aiven MySQL Deployment (PHP 8.2 / Apache Docker)
+### Production-Ready Render Cloud & Cloudflare D1 Database Deployment (PHP 8.2 / Apache Docker)
 
-A complete, modern PHP-based web application for managing car driving school enrollments, training packages, student bookings, payment records, and administrator operations. This project has been fully containerized and upgraded for seamless deployment on **Render** using **PHP 8.2-Apache** with **Aiven Cloud MySQL (SSL TLS Enforcement)**.
+A complete, modern PHP-based web application for managing car driving school enrollments, training packages, student bookings, payment records, and administrator operations. This project has been fully containerized and upgraded for seamless deployment on **Render** using **PHP 8.2-Apache** with **Cloudflare D1 (Serverless SQLite Edge Database)** (with MySQL fallback).
 
 ---
 
@@ -10,8 +10,8 @@ A complete, modern PHP-based web application for managing car driving school enr
 | Parameter | Details |
 | :--- | :--- |
 | **Hosting Platform** | [Render Cloud](https://render.com) (Docker Web Service) |
-| **Database Platform** | [Aiven Cloud MySQL](https://aiven.io) (SSL / TLS Enforced) |
-| **PHP Runtime** | PHP 8.2 (Apache 2.4, mysqli, pdo_mysql, gd, zip, mod_rewrite) |
+| **Database Platform** | [Cloudflare D1](https://developers.cloudflare.com/d1/) (`online-car-driving-school-management`) |
+| **PHP Runtime** | PHP 8.2 (Apache 2.4, curl, mysqli, pdo_mysql, gd, zip, mod_rewrite) |
 | **Web Installer** | `/db_setup.php` (1-Click SQL Importer & Connection Doctor) |
 | **Admin Panel** | `/admin/login.php` |
 | **Website Frontend** | `/index.php` |
@@ -28,19 +28,16 @@ Once your database is imported using `db_setup.php`, use the following credentia
 
 ---
 
-## ⚙️ Environment Variables (Render & Aiven)
+## ⚙️ Environment Variables (Render & Cloudflare D1)
 
 Configure these variables in your **Render Service Dashboard** (`Environment` tab) or automatically via `render.yaml`:
 
 | Variable | Required | Default / Example | Purpose |
 | :--- | :---: | :--- | :--- |
 | `PORT` | Yes | `10000` | Port on which Apache listens internally inside the Render container |
-| `DB_SERVER` | Yes | `mysql-xxxx-project.aivencloud.com` | Aiven Cloud MySQL Service URI / Hostname |
-| `DB_PORT` | Yes | `26284` | Aiven 5-digit custom MySQL port |
-| `DB_USERNAME` | Yes | `avnadmin` | Aiven MySQL admin username |
-| `DB_PASSWORD` | Yes | `AVNS_xxxxxxxxx` | Aiven MySQL password |
-| `DB_NAME` | Yes | `defaultdb` (or `cdsms_db`) | Target database name |
-| `DB_SSL` | Yes | `true` | Enforces `MYSQLI_CLIENT_SSL` for Aiven secure transport |
+| `CF_API_TOKEN` | Yes | `<your-cloudflare-d1-api-token>` | Cloudflare API Token with D1 Edit permission |
+| `CF_ACCOUNT_ID` | Yes | `<your-cloudflare-account-id>` | Cloudflare Account ID |
+| `CF_D1_DATABASE_ID` | Yes | `<your-cloudflare-d1-database-id>` | Target Cloudflare D1 Database UUID |
 | `BASE_URL` | Optional | `https://cdsms-car-driving-school.onrender.com/` | Public URL of your deployed app (auto-detected if omitted) |
 
 ---
@@ -79,21 +76,16 @@ git push -u origin main
 
 ### Step 2: Deploy to Render
 1. Go to [Render Dashboard](https://dashboard.render.com).
-2. Click **New +** -> **Web Service**.
-3. Connect your GitHub repository.
-4. Set the **Runtime** to **Docker** (or use the Blueprint `render.yaml`).
-5. In the **Environment Variables** section, add your Aiven credentials:
+2. Connect your GitHub repository (`1234Adityarajput/car-driving-school-manegment-demo`) with **Docker** runtime.
+3. In the **Environment Variables** section, add your Cloudflare D1 credentials (and remove old `DB_*` Aiven variables):
    - `PORT`: `10000`
-   - `DB_SERVER`: `<your-aiven-mysql-host>`
-   - `DB_PORT`: `<your-aiven-port>`
-   - `DB_USERNAME`: `avnadmin`
-   - `DB_PASSWORD`: `<your-aiven-password>`
-   - `DB_NAME`: `defaultdb`
-   - `DB_SSL`: `true`
-6. Click **Create Web Service**.
+   - `CF_API_TOKEN`: `<your-cloudflare-api-token>`
+   - `CF_ACCOUNT_ID`: `<your-cloudflare-account-id>`
+   - `CF_D1_DATABASE_ID`: `<your-cloudflare-d1-database-id>`
+4. Save changes & redeploy.
 
-### Step 3: Run Database Setup & Verify
-1. Once deployed, open your live URL: `https://<your-app>.onrender.com/db_setup.php`.
-2. Check that all 5 tables (`system_info`, `users`, `package_list`, `enrollee_list`, `payment_list`) show **Ready**.
+### Step 3: Verify Database & App
+1. Once deployed, open `https://<your-app>.onrender.com/db_setup.php`.
+2. Check that it shows **Connected to Cloudflare D1** and all 5 tables (`system_info`, `users`, `package_list`, `enrollee_list`, `payment_list`) show **Ready**.
 3. Click **Admin Login** (`/admin/login.php`) and sign in with `admin` / `admin123`.
 

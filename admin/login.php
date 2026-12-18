@@ -23,22 +23,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['username'])) {
       width:calc(100%) !important;
     }
     body{
-      background-image: url("<?php echo validate_image($_settings->info('cover')) ?>");
+      background-image: linear-gradient(rgba(15, 23, 42, 0.45), rgba(15, 23, 42, 0.55)), url("<?php echo validate_image($_settings->info('cover'), 'uploads/car-cover.jpg') ?>");
       background-size:cover;
+      background-position:center center;
+      background-attachment:fixed;
       background-repeat:no-repeat;
     }
     .login-title{
-      text-shadow: 2px 2px black
+      text-shadow: 2px 2px 8px rgba(0,0,0,0.85)
     }
     #login{
       flex-direction:column !important
     }
     #logo-img{
-        height:150px;
-        width:150px;
-        object-fit:scale-down;
+        height:130px;
+        width:130px;
+        object-fit:contain;
         object-position:center center;
         border-radius:100%;
+        background: rgba(255,255,255,0.95);
+        padding: 8px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.45);
     }
     #login .col-7,#login .col-5{
       width: 100% !important;
@@ -48,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['username'])) {
   <div class="h-100 d-flex align-items-center w-100" id="login">
     <div class="col-7 h-100 d-flex align-items-center justify-content-center">
       <div class="w-100">
-        <center><img src="<?= validate_image($_settings->info('logo')) ?>" alt="" id="logo-img"></center>
+        <center><img src="<?= validate_image($_settings->info('logo'), 'uploads/car-logo.jpg') ?>" alt="Driving School Logo" id="logo-img"></center>
         <h1 class="text-center py-5 login-title"><b><?php echo $_settings->info('name') ?> - Admin</b></h1>
       </div>
       

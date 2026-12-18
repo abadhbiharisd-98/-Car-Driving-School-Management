@@ -21,7 +21,7 @@ $conn = $db->conn;
 // Auto-redirect to db_setup.php if database is not reachable or tables are not initialized yet
 $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
 if ($script !== 'db_setup.php' && strpos($_SERVER['REQUEST_URI'] ?? '', 'classes/') === false) {
-    if (!$conn || !($conn instanceof mysqli) || @$conn->connect_errno) {
+    if (!db_is_connected($conn)) {
         if (!headers_sent()) {
             header("Location: " . base_url . "db_setup.php");
             exit;
@@ -32,7 +32,7 @@ if ($script !== 'db_setup.php' && strpos($_SERVER['REQUEST_URI'] ?? '', 'classes
     } else {
         try {
             $chk = @$conn->query("SHOW TABLES LIKE 'system_info'");
-            if (!$chk || !($chk instanceof mysqli_result) || $chk->num_rows == 0) {
+            if (!db_is_result($chk) || $chk->num_rows == 0) {
                 if (!headers_sent()) {
                     header("Location: " . base_url . "db_setup.php");
                     exit;
@@ -54,19 +54,22 @@ function redirect($url=''){
 	if(!empty($url))
 	echo '<script>location.href="'.base_url .$url.'"</script>';
 }
-function validate_image($file){
+function validate_image($file, $fallback = 'uploads/car-cover.jpg'){
 	if(!empty($file)){
         $ex = explode('?',$file);
         $file = $ex[0];
         $param =  isset($ex[1]) ? '?'.$ex[1]  : '';
 		if(is_file(base_app.$file)){
 			return base_url.$file.$param;
-		}else{
-			return base_url.'dist/img/no-image-available.png';
 		}
-	}else{
-		return base_url.'dist/img/no-image-available.png';
 	}
+	if(!empty($fallback) && is_file(base_app.$fallback)){
+		return base_url.$fallback;
+	}
+	if(is_file(base_app.'uploads/car-cover.jpg')){
+		return base_url.'uploads/car-cover.jpg';
+	}
+	return base_url.'dist/img/no-image-available.png';
 }
 function isMobileDevice(){
     $aMobileUA = array(

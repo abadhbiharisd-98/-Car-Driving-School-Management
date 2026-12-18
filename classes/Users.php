@@ -14,7 +14,7 @@ Class Users extends DBConnection {
 		parent::__destruct();
 	}
 	public function save_users(){
-		if(!$this->conn || !($this->conn instanceof mysqli) || @$this->conn->connect_errno){
+		if(!db_is_connected($this->conn)){
 			return 2;
 		}
 		if(!isset($_POST['status']) && $this->settings->userdata('login_type') == 1){
@@ -23,33 +23,39 @@ Class Users extends DBConnection {
 		}
 		extract($_POST);
 		$oid = $id ?? '';
-		$data = '';
+		$cols = array();
+		$vals = array();
+		$sets = array();
 		if(isset($oldpassword)){
 			if(md5($oldpassword) != $this->settings->userdata('password')){
 				return 4;
 			}
 		}
-		$chk_res = $this->conn->query("SELECT * FROM `users` where username ='{$username}' ".(!empty($id) && $id>0? " and id!= '{$id}' " : ""));
-		$chk = ($chk_res && $chk_res instanceof mysqli_result) ? $chk_res->num_rows : 0;
+		$username_esc = $this->conn->real_escape_string($username ?? '');
+		$id_cond = (!empty($id) && $id>0) ? " and id!= '" . $this->conn->real_escape_string($id) . "' " : "";
+		$chk_res = $this->conn->query("SELECT * FROM `users` where username ='{$username_esc}' {$id_cond}");
+		$chk = db_is_result($chk_res) ? $chk_res->num_rows : 0;
 		if($chk > 0){
 			return 3;
 			exit;
 		}
 		foreach($_POST as $k => $v){
 			if(in_array($k,array('firstname','middlename','lastname','username','type'))){
-				if(!empty($data)) $data .=" , ";
-				$v = $this->conn->real_escape_string($v);
-				$data .= " {$k} = '{$v}' ";
+				$v_esc = $this->conn->real_escape_string($v);
+				$cols[] = "`{$k}`";
+				$vals[] = "'{$v_esc}'";
+				$sets[] = "`{$k}` = '{$v_esc}'";
 			}
 		}
 		if(!empty($password)){
-			$password = md5($password);
-			if(!empty($data)) $data .=" , ";
-			$data .= " `password` = '{$password}' ";
+			$password_hash = md5($password);
+			$cols[] = "`password`";
+			$vals[] = "'{$password_hash}'";
+			$sets[] = "`password` = '{$password_hash}'";
 		}
 
 		if(empty($id)){
-			$qry = $this->conn->query("INSERT INTO users set {$data}");
+			$qry = $this->conn->query("INSERT INTO users (" . implode(', ', $cols) . ") VALUES (" . implode(', ', $vals) . ")");
 			if($qry){
 				$id = $this->conn->insert_id;
 				$this->settings->set_flashdata('success','User Details successfully saved.');
@@ -59,7 +65,8 @@ Class Users extends DBConnection {
 			}
 
 		}else{
-			$qry = $this->conn->query("UPDATE users set $data where id = {$id}");
+			$id_esc = $this->conn->real_escape_string($id);
+			$qry = $this->conn->query("UPDATE users SET " . implode(' , ', $sets) . " WHERE id = '{$id_esc}'");
 			if($qry){
 				$this->settings->set_flashdata('success','User Details successfully updated.');
 				if($id == $this->settings->userdata('id')){
@@ -107,7 +114,9 @@ Class Users extends DBConnection {
 				}
 			}
 			if(isset($uploaded_img)){
-				$this->conn->query("UPDATE users set `avatar` = CONCAT('{$fname}','?v=',unix_timestamp(CURRENT_TIMESTAMP)) where id = '{$id}' ");
+				$avatar_val = $this->conn->real_escape_string($fname . '?v=' . time());
+				$id_esc = $this->conn->real_escape_string($id);
+				$this->conn->query("UPDATE users set `avatar` = '{$avatar_val}' where id = '{$id_esc}' ");
 				if($id == $this->settings->userdata('id')){
 						$this->settings->set_userdata('avatar',$fname);
 				}
@@ -118,13 +127,14 @@ Class Users extends DBConnection {
 		return  $resp['status'];
 	}
 	public function delete_users(){
-		if(!$this->conn || !($this->conn instanceof mysqli) || @$this->conn->connect_errno){
+		if(!db_is_connected($this->conn)){
 			return json_encode(array('status'=>'failed'));
 		}
 		extract($_POST);
-		$av_res = $this->conn->query("SELECT avatar FROM users where id = '{$id}'");
-		$avatar = ($av_res && $av_res instanceof mysqli_result && $av_row = $av_res->fetch_array()) ? $av_row['avatar'] : '';
-		$qry = $this->conn->query("DELETE FROM users where id = $id");
+		$id_esc = $this->conn->real_escape_string($id ?? '');
+		$av_res = $this->conn->query("SELECT avatar FROM users where id = '{$id_esc}'");
+		$avatar = (db_is_result($av_res) && $av_row = $av_res->fetch_array()) ? $av_row['avatar'] : '';
+		$qry = $this->conn->query("DELETE FROM users where id = '{$id_esc}'");
 		if($qry){
 			if(!empty($avatar)){
 				$avatar = explode("?",$avatar)[0];
@@ -139,11 +149,12 @@ Class Users extends DBConnection {
 		return json_encode($resp);
 	}
 	public function verify_user(){
-		if(!$this->conn || !($this->conn instanceof mysqli) || @$this->conn->connect_errno){
+		if(!db_is_connected($this->conn)){
 			return json_encode(array('status'=>'failed'));
 		}
 		extract($_POST);
-		$update = $this->conn->query("UPDATE `users` set `status` = 1 where id = $id");
+		$id_esc = $this->conn->real_escape_string($id ?? '');
+		$update = $this->conn->query("UPDATE `users` set `status` = 1 where id = '{$id_esc}'");
 		if($update){
 			$this->settings->set_flashdata('success','User has successfully verified.');
 			$resp['status'] = 'success';
